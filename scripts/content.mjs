@@ -32,8 +32,8 @@ export const info = [
 ];
 
 export const metrics = [
-  ['40 min', 'em média para resolver um chamado de cliente (prazo máximo de 2h30)'],
-  ['30 min', 'para corrigir uma falha interna, com 90% dos chamados no prazo'],
+  ['1 h', 'em média para resolver um chamado de cliente (prazo máximo de 2h30)'],
+  ['40 min', 'para corrigir uma falha interna, com 90% dos chamados no prazo'],
   ['5%', 'da sprint gasto com defeitos, contra um limite de 25% da empresa'],
   ['90%', 'das tarefas de sprint entregues dentro da estimativa'],
 ];
@@ -44,7 +44,7 @@ export const jobs = [
     bullets: [
       'Microsserviços em Java e Quarkus sobre o framework interno da empresa (F17), com Hibernate/JPA, auditoria com Hibernate Envers e comunicação assíncrona via Kafka e RabbitMQ.',
       'Atuo em todos os projetos do módulo de Saúde, incluindo integrações com a RNDS (Rede Nacional de Dados em Saúde), o CADSUS e o sistema municipal de Posturas, e APIs REST para os apps móveis da empresa.',
-      'Chamados de clientes resolvidos em 40 minutos em média (prazo máximo de 2h30), cerca de 5% da sprint com defeitos (limite de 25%) e 90% das tarefas dentro da estimativa.',
+      'Chamados de clientes resolvidos em 1 hora em média (prazo máximo de 2h30), cerca de 5% da sprint com defeitos (limite de 25%) e 90% das tarefas dentro da estimativa.',
     ],
   },
   {
