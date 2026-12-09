@@ -38,10 +38,10 @@ export async function fetchLive(login, token) {
 /** deixa a resposta no formato de scripts/data.json */
 export function normalize(login, u) {
   const repos = u.repositories.nodes;
-  const bytes = {};
+  const repoLangs = {};
   for (const r of repos) {
     if (r.isFork) continue;
-    for (const e of r.languages.edges) bytes[e.node.name] = (bytes[e.node.name] || 0) + e.size;
+    repoLangs[r.name] = Object.fromEntries(r.languages.edges.map(e => [e.node.name, e.size]));
   }
   const cal = u.contributionsCollection.contributionCalendar;
   return {
@@ -50,14 +50,14 @@ export function normalize(login, u) {
     repos: u.repositories.totalCount,
     followers: u.followers.totalCount,
     stars: repos.reduce((s, r) => s + r.stargazerCount, 0),
+    // só as últimas ~28 semanas: o card mostra 6 meses
     contrib: {
-      total: cal.totalContributions,
-      days: cal.weeks.flatMap(w => w.contributionDays.map(d => [d.date, LEVEL[d.contributionLevel] ?? 0, d.contributionCount])),
+      days: cal.weeks.slice(-28).flatMap(w => w.contributionDays.map(d => [d.date, LEVEL[d.contributionLevel] ?? 0, d.contributionCount])),
     },
-    langs: Object.entries(bytes).sort((a, b) => b[1] - a[1]).map(([name, b]) => ({ name, bytes: b })),
+    // bytes por repositório: o filtro de exclusão (scripts/config.json) é aplicado na hora de desenhar
+    repoLangs,
     // o próprio repositório do perfil fica de fora da lista
     recent: repos.filter(r => !r.isFork && r.name.toLowerCase() !== login.toLowerCase()).slice(0, 6)
       .map(r => ({ name: r.name, lang: r.primaryLanguage?.name || null, pushed: r.pushedAt })),
-    fetchedAt: new Date().toISOString(),
   };
 }

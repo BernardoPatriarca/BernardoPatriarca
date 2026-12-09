@@ -1,0 +1,11 @@
+{
+  "login": "BernardoPatriarca",
+  "portfolio": "https://bernardopatriarca.netlify.app",
+  "langExclude": [
+    "trilho", "folego", "lastro",
+    "arduino-pwm-controller", "automacao_alexa", "mqtt-node", "carregador-celular",
+    "projeto-rocketseat", "analog-clock", "digital-clock", "login-screen", "sorteador"
+  ],
+  "recentExclude": ["BernardoPatriarca"],
+  "months": 6
+}

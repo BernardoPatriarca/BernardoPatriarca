@@ -1,58 +1,45 @@
-// kit.mjs — mini motor de SVG do README.
-// Mesma ideia do portfólio: sem dependência, sem build. As fontes do site (Unbounded,
-// Space Grotesk, Instrument Serif, DM Sans, JetBrains Mono) estão em glyphs.json já
-// convertidas em curvas, então o texto renderiza igual em qualquer máquina — o GitHub
-// não carrega fonte externa dentro de imagem.
+// kit.mjs — mini motor de SVG do README (sem dependência).
+// O GitHub não carrega fonte web dentro de imagem, então todo texto é desenhado com curvas
+// de glyphs.json (Inter 400/600, JetBrains Mono 400/700), geradas por scripts/tools/glyphs.py.
 import { readFileSync } from 'node:fs';
 
 const FONTS = JSON.parse(readFileSync(new URL('./glyphs.json', import.meta.url), 'utf8'));
+export const BODY = 'I4', BOLD = 'I6', MONO = 'M4', DISPLAY = 'M7';
 
-/* ---------- tokens: os mesmos de assets/css/base/tokens.css do portfólio ---------- */
+/* tokens da identidade Aurora (os mesmos de assets/css/base/tokens.css do portfólio) */
 export const THEMES = {
   dark: {
     name: 'dark', dark: true,
-    bg: '#05041a', bg2: '#0A0826', surface: '#100D2B', surface2: '#171338',
-    text: '#EEEBFF', muted: '#8C88C9',
-    line: 'rgba(160,140,255,.28)', line2: 'rgba(170,152,255,.5)',
-    accent: '#7A4DFF', accent2: '#2F7BFF', accentSurface: '#5B30E6', accentInk: '#FFFFFF',
-    accentText: '#A68EFF', magenta: '#FF4D8D',
-    glowA: '#6B47FF', glowB: '#0D38BF', glitchM: '#FF2D9B', glitchC: '#25E8FF',
-    blend: 'screen', ok: '#5EE3C0',
-    code: { kw: '#A68EFF', st: '#5EE3C0', tp: '#7FB2FF', fn: '#FF8AB3', cm: '#6F6BA8' },
+    bg: '#05041A', surface: '#0E0C2B', surface2: '#1A1745',
+    text: '#EEF0FF', muted: '#8B8AA8',
+    line: 'rgba(139,138,168,.26)', line2: 'rgba(139,138,168,.5)',
+    accent: '#2EE6A8', accentText: '#2EE6A8', accentSurface: '#2EE6A8', accentInk: '#05041A',
+    accentSoft: 'rgba(46,230,168,.13)', support: '#7C6CFF', logoBg: '#05041A', logoFg: '#EEF0FF', core: '#2EE6A8',
+    ramp: ['rgba(139,138,168,.14)', '#0B4F40', '#0B7F5C', '#1FB98A', '#2EE6A8'],
+    bars: ['#2EE6A8', '#7C6CFF', '#8B8AA8', '#1FB98A', '#5443E0', '#EEF0FF', '#5E5C80'],
   },
   light: {
     name: 'light', dark: false,
-    bg: '#ECE9FF', bg2: '#DBD5FA', surface: '#FFFFFF', surface2: '#F2EEFF',
-    text: '#07051C', muted: '#413C66',
-    line: 'rgba(70,48,170,.22)', line2: 'rgba(70,48,170,.44)',
-    accent: '#5B2EFF', accent2: '#1557E0', accentSurface: '#4A21E0', accentInk: '#FFFFFF',
-    accentText: '#4A21E0', magenta: '#E0246B',
-    glowA: '#7A4DFF', glowB: '#2F7BFF', glitchM: '#FF2D9B', glitchC: '#00B8D4',
-    blend: 'multiply', ok: '#0B8F6C',
-    code: { kw: '#4A21E0', st: '#0B7A5C', tp: '#1557E0', fn: '#C2185B', cm: '#7A76A8' },
+    bg: '#F7F8FF', surface: '#FFFFFF', surface2: '#EEF0FF',
+    text: '#05041A', muted: '#5E5C80',
+    line: 'rgba(14,12,43,.14)', line2: 'rgba(14,12,43,.32)',
+    accent: '#0B7F5C', accentText: '#0B7F5C', accentSurface: '#0B7F5C', accentInk: '#FFFFFF',
+    accentSoft: '#D5FBEE', support: '#5443E0', logoBg: '#05041A', logoFg: '#EEF0FF', core: '#2EE6A8',
+    ramp: ['#E4E6F6', '#BDEFDB', '#6FD3B0', '#1FA27A', '#0B7F5C'],
+    bars: ['#0B7F5C', '#5443E0', '#5E5C80', '#2EE6A8', '#7C6CFF', '#05041A', '#8B8AA8'],
   },
 };
 
-export const W = 880;            // largura de todos os cards (o README do perfil tem ~850px)
-export const PAD = 40;           // respiro lateral interno
-export const R = 22;             // raio do card
-
-const n = (v, d = 2) => +(+v).toFixed(d);
+export const W = 880, PAD = 36, R = 18;
+export const fmt = (v, d = 2) => +(+v).toFixed(d);
 export const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 
-/** largura de um texto em px */
-export function measure(str, font = 'D4', size = 14, ls = 0) {
+export function measure(str, font = BODY, size = 14, ls = 0) {
   const F = FONTS[font];
-  const chars = [...str];
-  let w = 0;
-  chars.forEach((c, i) => {
-    const g = F.g[c] || F.g['?'];
-    w += g[0];
-    if (i < chars.length - 1) w += (F.k[c + chars[i + 1]] || 0) + ls * F.upm;
-  });
-  return (w * size) / F.upm;
+  let w = 0, k = 0;
+  for (const c of str) { w += (F.g[c] || F.g['?'])[0]; k++; }
+  return ((w + Math.max(k - 1, 0) * ls * F.upm) * size) / F.upm;
 }
-export const capHeight = (font, size) => (FONTS[font].cap * size) / FONTS[font].upm;
 
 export class Doc {
   constructor(w, h, theme) {
@@ -63,164 +50,96 @@ export class Doc {
   add(...s) { this.body.push(...s); return this; }
   def(s) { this.defs.push(s); return this; }
   style(s) { this.css.push(s); return this; }
-
   #glyph(font, ch) {
     const key = font + ch;
     if (!this.used.has(key)) this.used.set(key, 'g' + this.used.size.toString(36));
     return this.used.get(key);
   }
 
-  /** texto em curvas. anchor: start | middle | end. stroke = { color, width } para texto vazado */
-  text(str, { font = 'D4', size = 14, x = 0, y = 0, fill = this.t.text, anchor = 'start', ls = 0,
-    stroke = null, opacity = null, cls = '', style = '' } = {}) {
-    const F = FONTS[font];
-    const s = size / F.upm;
-    const w = measure(str, font, size, ls);
+  /** texto em curvas. anchor: start | middle | end */
+  text(str, { font = BODY, size = 14, x = 0, y = 0, fill = this.t.text, anchor = 'start', ls = 0, opacity = null, cls = '' } = {}) {
+    const F = FONTS[font], s = size / F.upm, w = measure(str, font, size, ls);
     const x0 = anchor === 'middle' ? x - w / 2 : anchor === 'end' ? x - w : x;
-    const chars = [...str];
     let pen = 0, uses = '';
-    chars.forEach((c, i) => {
+    for (const c of str) {
       const ch = F.g[c] ? c : '?';
-      if (ch !== ' ') uses += `<use href="#${this.#glyph(font, ch)}"${pen ? ` x="${n(pen, 1)}"` : ''}/>`;
-      pen += F.g[ch][0] + (F.k[c + (chars[i + 1] || '')] || 0) + ls * F.upm;
-    });
-    const paint = stroke
-      ? `fill="${stroke.fill || 'none'}" stroke="${stroke.color}" stroke-width="${n(stroke.width / s, 1)}" stroke-linejoin="round"`
-      : `fill="${fill}"`;
-    return `<g transform="translate(${n(x0)} ${n(y)}) scale(${n(s, 5)} ${n(-s, 5)})" ${paint}` +
-      `${opacity != null ? ` opacity="${opacity}"` : ''}${cls ? ` class="${cls}"` : ''}${style ? ` style="${style}"` : ''}>${uses}</g>`;
-  }
-
-  /** rótulo mono em caixa alta — o .mono-label do site */
-  label(str, o = {}) {
-    return this.text(str.toUpperCase(), { font: 'M5', size: 10.5, ls: 0.16, fill: this.t.muted, ...o });
-  }
-
-  /** linha com vários estilos: [{ t, font, fill, hl }] → { svg, width } */
-  line(spans, { x = 0, y = 0, size = 14, font = 'D4', fill = this.t.text, anchor = 'start' } = {}) {
-    const ws = spans.map(sp => measure(sp.t, sp.font || font, (sp.scale || 1) * size, sp.ls || 0));
-    const total = ws.reduce((a, b) => a + b, 0);
-    let cx = anchor === 'middle' ? x - total / 2 : anchor === 'end' ? x - total : x;
-    let svg = '';
-    spans.forEach((sp, i) => {
-      const f = sp.font || font, sz = (sp.scale || 1) * size;
-      if (sp.hl) {
-        const lead = measure(sp.t.match(/^\s*/)[0], f, sz), trail = measure(sp.t.match(/\s*$/)[0], f, sz);
-        svg += `<rect x="${n(cx + lead - sz * 0.18)}" y="${n(y - sz * 0.98)}" width="${n(ws[i] - lead - trail + sz * 0.36)}" height="${n(sz * 1.32)}" rx="3" fill="${this.t.accentSurface}"/>`;
-      }
-      svg += this.text(sp.t, { font: f, size: sz, x: cx, y, fill: sp.hl ? this.t.accentInk : (sp.fill || fill), ls: sp.ls || 0 });
-      cx += ws[i];
-    });
-    return { svg, width: total };
-  }
-
-  /** parágrafo com quebra automática. Devolve { svg, height, lines } */
-  para(spans, { x = 0, y = 0, width = 400, size = 14, lh = 1.6, font = 'D4', fill = this.t.text } = {}) {
-    if (typeof spans === 'string') spans = [{ t: spans }];
-    const words = [];
-    for (const sp of spans) {
-      for (const part of sp.t.split(/(\s+)/)) {
-        if (!part) continue;
-        const space = /^\s+$/.test(part);
-        words.push({ ...sp, t: space ? ' ' : part, space, w: measure(space ? ' ' : part, sp.font || font, (sp.scale || 1) * size) });
-      }
+      if (ch !== ' ') uses += `<use href="#${this.#glyph(font, ch)}"${pen ? ` x="${fmt(pen, 1)}"` : ''}/>`;
+      pen += F.g[ch][0] + ls * F.upm;
     }
-    const lines = [[]];
-    let lw = 0;
-    for (const wd of words) {
-      const cur = lines[lines.length - 1];
-      if (wd.space) { if (cur.length) { cur.push(wd); lw += wd.w; } continue; }
-      if (lw + wd.w > width && cur.length) {
-        while (cur.length && cur[cur.length - 1].space) cur.pop();
-        lines.push([wd]); lw = wd.w;
-      } else { cur.push(wd); lw += wd.w; }
+    return `<g transform="translate(${fmt(x0)} ${fmt(y)}) scale(${fmt(s, 5)} ${fmt(-s, 5)})" fill="${fill}"` +
+      `${opacity != null ? ` opacity="${opacity}"` : ''}${cls ? ` class="${cls}"` : ''}>${uses}</g>`;
+  }
+
+  /** rótulo mono em caixa alta */
+  label(str, o = {}) { return this.text(str.toUpperCase(), { font: DISPLAY, size: 10, ls: 0.12, fill: this.t.muted, ...o }); }
+
+  /** parágrafo com quebra automática → { svg, height, lines } */
+  para(str, { x = 0, y = 0, width = 400, size = 14, lh = 1.55, font = BODY, fill = this.t.text } = {}) {
+    const lines = [''];
+    for (const w of str.split(/\s+/)) {
+      const cur = lines[lines.length - 1], next = cur ? cur + ' ' + w : w;
+      if (cur && measure(next, font, size) > width) lines.push(w); else lines[lines.length - 1] = next;
     }
-    let svg = '';
-    lines.forEach((ln, i) => {
-      // junta vizinhos de mesmo estilo para manter o kerning
-      const merged = [];
-      for (const wd of ln) {
-        const last = merged[merged.length - 1];
-        const same = last && last.font === wd.font && last.fill === wd.fill && !!last.hl === !!wd.hl && last.scale === wd.scale;
-        if (same) last.t += wd.t; else merged.push({ t: wd.t, font: wd.font, fill: wd.fill, hl: wd.hl, scale: wd.scale });
-      }
-      svg += this.line(merged, { x, y: y + i * size * lh, size, font, fill }).svg;
-    });
+    const svg = lines.map((ln, i) => this.text(ln, { font, size, x, y: y + i * size * lh, fill })).join('');
     return { svg, height: lines.length * size * lh, lines: lines.length };
   }
 
-  /** texto correndo em volta de um círculo (o selo do hero) */
-  ring(str, { cx, cy, r, font = 'M5', size = 9, fill = this.t.text }) {
-    const F = FONTS[font], s = size / F.upm;
-    const chars = [...str];
-    const total = chars.reduce((a, c) => a + (F.g[c] || F.g['?'])[0], 0);
-    let pen = 0, out = '';
-    for (const c of chars) {
-      const g = F.g[c] ? c : '?', adv = F.g[g][0];
-      const ang = ((pen + adv / 2) / total) * 360;
-      if (g !== ' ') out += `<use href="#${this.#glyph(font, g)}" transform="rotate(${n(ang)}) translate(${n((-adv / 2) * s)} ${n(-r)}) scale(${n(s, 5)} ${n(-s, 5)})"/>`;
-      pen += adv;
-    }
-    return `<g transform="translate(${cx} ${cy})" fill="${fill}">${out}</g>`;
-  }
-
-  /** moldura do card: fundo, brilhos (os "orbs" do site) e borda. Tudo que entra depois fica recortado.
-   *  É montada só no toString(), para o card poder definir a altura no fim. */
-  frame({ orbs = true, fill = null } = {}) { this._frame = { orbs, fill }; return this; }
-
+  /** moldura: fundo arredondado próprio (lê bem sobre GitHub claro e escuro) + borda */
+  frame({ glow = false } = {}) { this._frame = { glow }; return this; }
   #frame() {
-    const t = this.t, { orbs, fill } = this._frame, h = this.h, clip = this.id('c');
+    const t = this.t, h = this.h, clip = this.id('c');
     this.def(`<clipPath id="${clip}"><rect x=".5" y=".5" width="${this.w - 1}" height="${h - 1}" rx="${R}"/></clipPath>`);
-    let s = `<g clip-path="url(#${clip})"><rect width="${this.w}" height="${h}" fill="${fill || t.bg}"/>`;
-    if (orbs) {
+    let s = `<g clip-path="url(#${clip})"><rect width="${this.w}" height="${h}" fill="${t.bg}"/>`;
+    if (this._frame.glow) {
       const a = this.id('o'), b = this.id('o');
-      this.def(`<radialGradient id="${a}"><stop offset="0" stop-color="${t.accent}" stop-opacity="${t.dark ? 0.34 : 0.3}"/><stop offset=".68" stop-color="${t.accent}" stop-opacity="0"/></radialGradient>`);
-      this.def(`<radialGradient id="${b}"><stop offset="0" stop-color="${t.dark ? t.glowB : t.accent2}" stop-opacity="${t.dark ? 0.5 : 0.24}"/><stop offset=".66" stop-color="${t.glowB}" stop-opacity="0"/></radialGradient>`);
-      this.style(`.oa{animation:oa 26s ease-in-out infinite alternate}.ob{animation:ob 34s ease-in-out infinite alternate}
-@keyframes oa{to{transform:translate(-70px,40px)}}@keyframes ob{to{transform:translate(80px,-30px)}}`);
-      s += `<circle class="oa" cx="${this.w * 0.84}" cy="-20" r="${Math.max(360, Math.min(520, h * 0.9))}" fill="url(#${a})"/>` +
-        `<circle class="ob" cx="${this.w * 0.08}" cy="${h + 30}" r="${Math.max(300, Math.min(460, h * 0.75))}" fill="url(#${b})"/>`;
+      this.def(`<radialGradient id="${a}"><stop offset="0" stop-color="${t.core}" stop-opacity="${t.dark ? 0.22 : 0.3}"/><stop offset="1" stop-color="${t.core}" stop-opacity="0"/></radialGradient>` +
+        `<radialGradient id="${b}"><stop offset="0" stop-color="${t.dark ? '#7C6CFF' : '#7C6CFF'}" stop-opacity="${t.dark ? 0.2 : 0.14}"/><stop offset="1" stop-color="#7C6CFF" stop-opacity="0"/></radialGradient>`);
+      this.style('.ga{animation:ga 18s ease-in-out infinite alternate}.gb{animation:gb 24s ease-in-out infinite alternate}@keyframes ga{to{transform:translate(-60px,30px)}}@keyframes gb{to{transform:translate(50px,-24px)}}');
+      s += `<circle class="ga" cx="${this.w * 0.86}" cy="0" r="340" fill="url(#${a})"/><circle class="gb" cx="${this.w * 0.1}" cy="${h}" r="300" fill="url(#${b})"/>`;
     }
     return [s, `</g><rect x=".5" y=".5" width="${this.w - 1}" height="${h - 1}" rx="${R}" fill="none" stroke="${t.line}"/>`];
   }
 
-  /** cabeçalho de seção: "(01) — Sobre mim" + título em duas fontes */
-  head(num, name, lines, { x = PAD, y = 56, size = 34 } = {}) {
-    let s = this.label(`(${num}) — ${name}`, { x, y });
-    lines.forEach((ln, i) => {
-      s += this.line(ln.map(sp => sp.i ? { t: sp.t, font: 'SI', scale: 1.14 } : { t: sp.t, font: 'G7', ls: -0.02 }),
-        { x, y: y + 46 + i * size * 1.06, size }).svg;
-    });
-    return s;
-  }
-
   toString() {
-    const h = Math.ceil(this.h);
-    this.h = h;
+    const h = Math.ceil(this.h); this.h = h;
     const [open, close] = this._frame ? this.#frame() : ['', ''];
-    const glyphs = [...this.used].map(([key, id]) => {
-      const font = key.slice(0, 2), ch = key.slice(2);
-      return `<path id="${id}" d="${FONTS[font].g[ch][1]}"/>`;
-    }).join('');
+    const glyphs = [...this.used].map(([key, id]) => `<path id="${id}" d="${FONTS[key.slice(0, 2)].g[key.slice(2)][1]}"/>`).join('');
     const css = this.css.join('\n') + '\n@media (prefers-reduced-motion:reduce){*{animation:none!important}}';
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${this.w} ${h}" width="${this.w}" height="${h}" fill="none">` +
       `<style>${css}</style><defs>${glyphs}${this.defs.join('')}</defs>${open}${this.body.join('')}${close}</svg>\n`;
   }
 }
 
-/* ---------- pequenos ícones desenhados à mão ---------- */
-/** seta ↗ dos links do site */
-export const arrow = (x, y, s, color, w = 1.6) =>
-  `<path d="M${n(x)} ${n(y + s)}L${n(x + s)} ${n(y)}M${n(x + s * 0.2)} ${n(y)}h${n(s * 0.8)}v${n(s * 0.8)}" stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+/** Logo A (ligadura b+p), geometria de bp-icone.svg. Núcleo em aurora, opcionalmente pulsando. */
+export function logo(d, x, y, size, { pulse = false, bg = true } = {}) {
+  const t = d.t, k = size / 64;
+  return `<g transform="translate(${fmt(x)} ${fmt(y)}) scale(${fmt(k, 4)})">` +
+    (bg ? `<rect width="64" height="64" rx="14" fill="${t.logoBg}"${t.dark ? ` stroke="${t.line2}" stroke-width="1.5"` : ''}/>` : '') +
+    `<g fill="none" stroke="${t.logoFg}" stroke-width="7"><path d="M19 8V56"/><path d="M19 22.5H38a9 9 0 0 1 9 9V32.5a9 9 0 0 1 -9 9H19"/></g>` +
+    `<rect${pulse ? ' class="core"' : ''} x="28" y="28" width="8" height="8" fill="${t.core}"/></g>`;
+}
 
-/** asterisco ✳ da faixa */
-export const star = (cx, cy, r, color, w = 2) => {
-  let d = '';
-  for (let i = 0; i < 4; i++) {
-    const a = (i * Math.PI) / 4, dx = Math.cos(a) * r, dy = Math.sin(a) * r;
-    d += `M${n(cx - dx)} ${n(cy - dy)}L${n(cx + dx)} ${n(cy + dy)}`;
+/** célula (superfície com borda fina) */
+export const cell = (d, x, y, w, h, { r = 14, fill = d.t.surface } = {}) =>
+  `<rect x="${fmt(x)}" y="${fmt(y)}" width="${fmt(w)}" height="${fmt(h)}" rx="${r}" fill="${fill}" stroke="${d.t.line}"/>`;
+
+/** chip de tecnologia → { svg, w }. daily = destaque em aurora */
+export function chip(d, str, x, y, { h = 22, size = 11.5, daily = false } = {}) {
+  const t = d.t, w = measure(str, daily ? BOLD : BODY, size) + 18;
+  const svg = `<rect x="${fmt(x)}" y="${fmt(y)}" width="${fmt(w)}" height="${h}" rx="${h / 2}" fill="${daily ? t.accentSoft : 'none'}" stroke="${daily ? t.accent : t.line2}"/>` +
+    d.text(str, { font: daily ? BOLD : BODY, size, x: x + 9, y: y + h / 2 + size * 0.35, fill: daily ? t.accentText : t.text });
+  return { svg, w };
+}
+
+/** distribui chips em linhas dentro de uma largura → { svg, h } */
+export function chipFlow(d, items, x, y, width, o = {}) {
+  const h = o.h || 22, gap = 6;
+  let cx = x, cy = y, svg = '';
+  for (const it of items) {
+    const label = typeof it === 'string' ? it : it.t, daily = typeof it === 'string' ? false : !!it.d;
+    const w = measure(label, daily ? BOLD : BODY, o.size || 11.5) + 18;
+    if (cx > x && cx + w > x + width) { cx = x; cy += h + gap; }
+    const c = chip(d, label, cx, cy, { ...o, daily }); svg += c.svg; cx += c.w + gap;
   }
-  return `<path d="${d}" stroke="${color}" stroke-width="${w}" stroke-linecap="round"/>`;
-};
-
-export const fmt = n;
+  return { svg, h: cy + h - y };
+}

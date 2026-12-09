@@ -1,13 +1,13 @@
 name: Atualiza o README
 
-# Regenera o card "GitHub ao vivo" (assets/github-*.svg) com dados novos da API.
+# Regenera os SVGs e o README com dados novos da API. Só commita se algum dado exibido mudou.
 on:
   schedule:
     - cron: '17 9 * * *'        # todo dia, 06:17 no horário de Brasília
   workflow_dispatch:             # botão "Run workflow" na aba Actions
   push:
     branches: [main]
-    paths: ['scripts/**']
+    paths: ['scripts/**']   # inclui content.mjs, readme.mjs e config.json
 
 permissions:
   contents: write
@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: Gera os SVGs
+      - name: Gera os SVGs e o README
         run: node scripts/build.mjs --live
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -28,6 +28,6 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets scripts/data.json
+          git add assets README.md scripts/data.json
           git diff --cached --quiet || git commit -m "chore: atualiza o card do GitHub"
           git push
