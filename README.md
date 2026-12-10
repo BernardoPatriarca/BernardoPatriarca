@@ -79,7 +79,7 @@ Curadores e tutores nomeados pela Justiça precisam prestar contas, período ap�
 
 ## GitHub ao vivo
 
-<a href="https://github.com/BernardoPatriarca"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/github-dark.svg"><img src="assets/github-light.svg" alt="Atividade no GitHub atualizada em 08/12: 32 repositórios públicos, 6 estrelas, 10 seguidores, no GitHub desde 2023. Gráfico de contribuições dos últimos 6 meses, linguagens mais usadas e repositórios com atividade recente." width="100%"></picture></a>
+<a href="https://github.com/BernardoPatriarca"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/github-dark.svg"><img src="assets/github-light.svg" alt="Atividade no GitHub atualizada em 09/12: 32 repositórios públicos, 6 estrelas, 10 seguidores, no GitHub desde 2023. Gráfico de contribuições dos últimos 6 meses, linguagens mais usadas e repositórios com atividade recente." width="100%"></picture></a>
 
 <div align="center">
 
